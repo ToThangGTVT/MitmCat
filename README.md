@@ -67,7 +67,7 @@ open MitmCat.xcodeproj
 
 Set your development team and a unique bundle identifier for both `MitmCat`
 and `PacketTunnel`. The extension bundle ID must be `<app-bundle-id>.tunnel`;
-if you change it, update `TunnelManager.providerBundleIdentifier` as well.
+the app derives it from its own bundle ID at runtime.
 
 To build arm64 TrollStore (`.tipa`), Sideload (`.ipa`), and raw unsigned (`.ipa`)
 packages locally:

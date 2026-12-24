@@ -4,7 +4,7 @@ import NetworkExtension
 
 @MainActor
 final class TunnelManager: ObservableObject {
-    static let providerBundleIdentifier = "sb.moe.mitmcat.tunnel"
+    static let providerBundleIdentifier = Bundle.main.bundleIdentifier! + ".tunnel"
 
     @Published private(set) var status: NEVPNStatus = .invalid
     @Published private(set) var lastError: String?
