@@ -31,6 +31,72 @@ enum CaptureFilter: String, CaseIterable, Identifiable {
     }
 }
 
+/// User-defined domains to focus on, applied on top of `CaptureFilter` and search.
+struct DomainFilter: Codable, Equatable {
+    private(set) var domains: [String] = []
+    /// `nil` shows every domain.
+    private(set) var selected: String?
+
+    var title: String {
+        domains.isEmpty ? "Add domain" : (selected ?? "All domains")
+    }
+
+    /// All domains -> each saved domain in order -> all domains.
+    mutating func selectNext() {
+        guard let selected, let index = domains.firstIndex(of: selected) else {
+            selected = domains.first
+            return
+        }
+        self.selected = index + 1 < domains.count ? domains[index + 1] : nil
+    }
+
+    mutating func selectAll() {
+        selected = nil
+    }
+
+    /// Adds a domain, or replaces `old`. Returns false if it is invalid or already saved.
+    mutating func save(_ input: String, replacing old: String? = nil) -> Bool {
+        guard let domain = Self.normalize(input) else { return false }
+        if domain == old { return true }
+        guard !domains.contains(domain) else { return false }
+        if let old, let index = domains.firstIndex(of: old) {
+            domains[index] = domain
+            if selected == old { selected = domain }
+        } else {
+            domains.append(domain)
+        }
+        return true
+    }
+
+    mutating func remove(_ domain: String) {
+        domains.removeAll { $0 == domain }
+        if selected == domain { selected = nil }
+    }
+
+    /// Plain suffix match (no dot boundary) so `api.example.com`, `abc-example.com`
+    /// and `abcexample.com` all match `example.com`. Any `:port` is ignored.
+    func matches(host: String) -> Bool {
+        guard let selected else { return true }
+        let name = host.lowercased().split(separator: ":").first ?? ""
+        return name.hasSuffix(selected)
+    }
+
+    /// Reduces a pasted URL or `*.example.com` to `example.com`; nil if it is not a domain.
+    static func normalize(_ input: String) -> String? {
+        var text = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let scheme = text.range(of: "://") {
+            text = String(text[scheme.upperBound...])
+        }
+        text = String(text.prefix { !"/?#:".contains($0) })
+        text = String(text.drop { "*.".contains($0) })
+        let allowed = Set("abcdefghijklmnopqrstuvwxyz0123456789-.")
+        guard text.contains("."), !text.hasSuffix("."), text.allSatisfy(allowed.contains) else {
+            return nil
+        }
+        return text
+    }
+}
+
 @MainActor
 final class CaptureStore: ObservableObject {
     let tunnel = TunnelManager()
@@ -42,6 +108,11 @@ final class CaptureStore: ObservableObject {
 
     @Published var searchText: String = ""
     @Published var selectedFilter: CaptureFilter = .all
+    @Published var domainFilter = CaptureStore.loadDomainFilter() {
+        didSet {
+            UserDefaults.standard.set(try? JSONEncoder().encode(domainFilter), forKey: Self.domainFilterKey)
+        }
+    }
     @Published private(set) var isStartingVPN: Bool = false
     @Published private(set) var proxyLog: String = ""
     @Published private(set) var isLoadingLog: Bool = false
@@ -51,6 +122,13 @@ final class CaptureStore: ObservableObject {
     private var shouldStartFreshSession: Bool = false
     private var isRefreshingCaptures: Bool = false
     private var favoriteIDs: Set<String> = []
+
+    private static let domainFilterKey = "domainFilter"
+
+    private static func loadDomainFilter() -> DomainFilter {
+        UserDefaults.standard.data(forKey: domainFilterKey)
+            .flatMap { try? JSONDecoder().decode(DomainFilter.self, from: $0) } ?? DomainFilter()
+    }
 
     init() {
         sessions = HistoryPersistence.loadSessions()
@@ -86,7 +164,7 @@ final class CaptureStore: ObservableObject {
 
     var filteredCaptures: [Capture] {
         captures.filter { capture in
-            selectedFilter.matches(capture) && capture.matches(query: searchText)
+            domainFilter.matches(host: capture.host) && selectedFilter.matches(capture) && capture.matches(query: searchText)
         }
     }
 
@@ -99,15 +177,15 @@ final class CaptureStore: ObservableObject {
     }
 
     var isFiltered: Bool {
-        selectedFilter != .all || !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        domainFilter.selected != nil || selectedFilter != .all || !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     func count(for filter: CaptureFilter) -> Int {
-        if filter == .all { return captures.count }
-        return captures.reduce(0) { $0 + (filter.matches($1) ? 1 : 0) }
+        captures.reduce(0) { $0 + (domainFilter.matches(host: $1.host) && filter.matches($1) ? 1 : 0) }
     }
 
     func resetFilters() {
+        domainFilter.selectAll()
         selectedFilter = .all
         searchText = ""
     }

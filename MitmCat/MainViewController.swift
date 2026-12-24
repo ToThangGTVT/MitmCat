@@ -14,6 +14,12 @@ final class MainViewController: UIViewController {
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private let searchController = UISearchController(searchResultsController: nil)
     private let refreshControl = UIRefreshControl()
+    private lazy var domainItem = UIBarButtonItem(
+        title: store.domainFilter.title,
+        style: .plain,
+        target: self,
+        action: #selector(cycleDomain)
+    )
     private lazy var toast = ToastPresenter(hostView: view)
 
     private var cancellables: Set<AnyCancellable> = []
@@ -35,7 +41,16 @@ final class MainViewController: UIViewController {
             action: #selector(openHistory)
         )
         historyItem.accessibilityLabel = "History and Favorites"
-        navigationItem.rightBarButtonItem = historyItem
+        let settingsItem = UIBarButtonItem(
+            image: UIImage(systemName: "gearshape"),
+            style: .plain,
+            target: self,
+            action: #selector(openSettings)
+        )
+        settingsItem.accessibilityLabel = "Settings"
+        navigationItem.rightBarButtonItems = [settingsItem, historyItem]
+        domainItem.accessibilityHint = "Switches between all domains and the domains saved in Settings"
+        navigationItem.leftBarButtonItem = domainItem
 
         searchController.searchResultsUpdater = self
         searchController.obscuresBackgroundDuringPresentation = false
@@ -96,8 +111,22 @@ final class MainViewController: UIViewController {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.reloadScheduled = false
+            self.domainItem.title = self.store.domainFilter.title
             self.tableView.reloadData()
         }
+    }
+
+    @objc private func cycleDomain() {
+        guard !store.domainFilter.domains.isEmpty else {
+            navigationController?.pushViewController(SettingsViewController(store: store), animated: true)
+            return
+        }
+        Haptics.selection()
+        store.domainFilter.selectNext()
+    }
+
+    @objc private func openSettings() {
+        navigationController?.pushViewController(SettingsViewController(store: store), animated: true)
     }
 
     @objc private func openHistory() {

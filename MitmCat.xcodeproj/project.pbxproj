@@ -23,6 +23,7 @@
 		D533E40CDE41FD23F6265A5F /* CaptureDetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AE4DEFD32AF3D5AEC5552C3 /* CaptureDetailViewController.swift */; };
 		E27B41656893C11312279AA8 /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 57B432AEB907688D70F2350D /* NetworkExtension.framework */; };
 		E77167B5504E599F2177463C /* ProxyLogViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 206F51BB3B25A425CF84E36F /* ProxyLogViewController.swift */; };
+		A1C5E77F09B24D3688F0D2B1 /* SettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C5E77F09B24D3688F0D2B2 /* SettingsViewController.swift */; };
 		F49C870F92E0F429ABAEAC90 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DA5B734C35B9027875DAB93 /* SceneDelegate.swift */; };
 		FD8D21EE956F43A098260F15 /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 57B432AEB907688D70F2350D /* NetworkExtension.framework */; };
 /* End PBXBuildFile section */
@@ -55,6 +56,7 @@
 		09374EECD28964C44557BA97 /* PacketTunnel.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = PacketTunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1B2B137766DA2D2AA0B19EFB /* CaptureHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureHistory.swift; sourceTree = "<group>"; };
 		206F51BB3B25A425CF84E36F /* ProxyLogViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyLogViewController.swift; sourceTree = "<group>"; };
+		A1C5E77F09B24D3688F0D2B2 /* SettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewController.swift; sourceTree = "<group>"; };
 		24D2752D73438B9344A1D08A /* Capture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Capture.swift; sourceTree = "<group>"; };
 		291011180891E624DDB4F91F /* HistoryViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryViewController.swift; sourceTree = "<group>"; };
 		3DDFC168B57B7F4644EAA79C /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
@@ -130,6 +132,7 @@
 				BB696CD60E8EB397D53C4C01 /* Info.plist */,
 				3DDFC168B57B7F4644EAA79C /* MainViewController.swift */,
 				206F51BB3B25A425CF84E36F /* ProxyLogViewController.swift */,
+				A1C5E77F09B24D3688F0D2B2 /* SettingsViewController.swift */,
 				4DA5B734C35B9027875DAB93 /* SceneDelegate.swift */,
 				42D9AA8C34278A306A1C9947 /* Theme.swift */,
 				5FDE0B6B91E772249A78A374 /* TunnelManager.swift */,
@@ -267,7 +270,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -euo pipefail\nGO_DIR=\"${SRCROOT}/MitmCatGo\"\nOUT=\"${BUILT_PRODUCTS_DIR}/libmitmcat_go.a\"\nARCH=\"arm64\"\nif [ \"${PLATFORM_NAME}\" = \"iphonesimulator\" ]; then\n  SDK=\"$(xcrun --sdk iphonesimulator --show-sdk-path)\"\n  CC=\"$(xcrun --sdk iphonesimulator -f clang)\"\n  MIN=\"-mios-simulator-version-min=16.0\"\nelse\n  SDK=\"$(xcrun --sdk iphoneos --show-sdk-path)\"\n  CC=\"$(xcrun --sdk iphoneos -f clang)\"\n  MIN=\"-miphoneos-version-min=16.0\"\nfi\nexport GOOS=ios\nexport GOARCH=arm64\nexport CGO_ENABLED=1\nexport CC\nexport CGO_CFLAGS=\"-arch ${ARCH} ${MIN} -isysroot ${SDK}\"\nexport CGO_LDFLAGS=\"-arch ${ARCH} ${MIN} -isysroot ${SDK}\"\nmkdir -p \"${BUILT_PRODUCTS_DIR}\"\ncd \"${GO_DIR}\"\ngo build -trimpath -buildmode=c-archive -o \"${OUT}\" .\n";
+			shellScript = "set -euo pipefail\nexport PATH=\"${PATH}:/opt/homebrew/bin:/usr/local/go/bin\"\nGO_DIR=\"${SRCROOT}/MitmCatGo\"\nOUT=\"${BUILT_PRODUCTS_DIR}/libmitmcat_go.a\"\nARCH=\"arm64\"\nif [ \"${PLATFORM_NAME}\" = \"iphonesimulator\" ]; then\n  SDK=\"$(xcrun --sdk iphonesimulator --show-sdk-path)\"\n  CC=\"$(xcrun --sdk iphonesimulator -f clang)\"\n  MIN=\"-mios-simulator-version-min=16.0\"\nelse\n  SDK=\"$(xcrun --sdk iphoneos --show-sdk-path)\"\n  CC=\"$(xcrun --sdk iphoneos -f clang)\"\n  MIN=\"-miphoneos-version-min=16.0\"\nfi\nexport GOOS=ios\nexport GOARCH=arm64\nexport CGO_ENABLED=1\nexport CC\nexport CGO_CFLAGS=\"-arch ${ARCH} ${MIN} -isysroot ${SDK}\"\nexport CGO_LDFLAGS=\"-arch ${ARCH} ${MIN} -isysroot ${SDK}\"\nmkdir -p \"${BUILT_PRODUCTS_DIR}\"\ncd \"${GO_DIR}\"\ngo build -trimpath -buildmode=c-archive -o \"${OUT}\" .\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -294,6 +297,7 @@
 				D2444649162175EACE44C636 /* HistoryViewController.swift in Sources */,
 				9BE29EC83D4AD7227BECB409 /* MainViewController.swift in Sources */,
 				E77167B5504E599F2177463C /* ProxyLogViewController.swift in Sources */,
+				A1C5E77F09B24D3688F0D2B1 /* SettingsViewController.swift in Sources */,
 				F49C870F92E0F429ABAEAC90 /* SceneDelegate.swift in Sources */,
 				9E32DA0243971958B0D567B1 /* Theme.swift in Sources */,
 				B20C5DBFEC20B1100AB7422D /* TunnelManager.swift in Sources */,

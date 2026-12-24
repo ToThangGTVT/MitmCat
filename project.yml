@@ -61,6 +61,7 @@ targets:
         basedOnDependencyAnalysis: false
         script: |
           set -euo pipefail
+          export PATH="${PATH}:/opt/homebrew/bin:/usr/local/go/bin"
           GO_DIR="${SRCROOT}/MitmCatGo"
           OUT="${BUILT_PRODUCTS_DIR}/libmitmcat_go.a"
           ARCH="arm64"

@@ -287,6 +287,12 @@ final class SessionDetailViewController: UIViewController {
 
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private let searchController = UISearchController(searchResultsController: nil)
+    private lazy var domainItem = UIBarButtonItem(
+        title: store.domainFilter.title,
+        style: .plain,
+        target: self,
+        action: #selector(cycleDomain)
+    )
     private lazy var toast = ToastPresenter(hostView: view)
 
     private var searchText = ""
@@ -300,7 +306,7 @@ final class SessionDetailViewController: UIViewController {
     private var filteredCaptures: [Capture] {
         guard let session else { return [] }
         return session.captures.filter { capture in
-            selectedFilter.matches(capture) && capture.matches(query: searchText)
+            store.domainFilter.matches(host: capture.host) && selectedFilter.matches(capture) && capture.matches(query: searchText)
         }
     }
 
@@ -328,7 +334,8 @@ final class SessionDetailViewController: UIViewController {
         )
         deleteItem.tintColor = .systemRed
         deleteItem.accessibilityLabel = "Delete session"
-        navigationItem.rightBarButtonItem = deleteItem
+        domainItem.accessibilityHint = "Switches between all domains and the domains saved in Settings"
+        navigationItem.rightBarButtonItems = [deleteItem, domainItem]
 
         searchController.searchResultsUpdater = self
         searchController.obscuresBackgroundDuringPresentation = false
@@ -356,9 +363,20 @@ final class SessionDetailViewController: UIViewController {
         store.objectWillChange
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
-                self?.tableView.reloadData()
+                guard let self else { return }
+                self.domainItem.title = self.store.domainFilter.title
+                self.tableView.reloadData()
             }
             .store(in: &cancellables)
+    }
+
+    @objc private func cycleDomain() {
+        guard !store.domainFilter.domains.isEmpty else {
+            navigationController?.pushViewController(SettingsViewController(store: store), animated: true)
+            return
+        }
+        Haptics.selection()
+        store.domainFilter.selectNext()
     }
 
     @objc private func confirmDeleteSession(_ sender: UIBarButtonItem) {
@@ -436,7 +454,7 @@ extension SessionDetailViewController: UITableViewDataSource, UITableViewDelegat
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         if indexPath.section == 0 {
             let cell = tableView.dequeueReusableCell(withIdentifier: FilterChipsCell.reuseIdentifier, for: indexPath) as! FilterChipsCell
-            let all = session?.captures ?? []
+            let all = (session?.captures ?? []).filter { store.domainFilter.matches(host: $0.host) }
             var counts: [CaptureFilter: Int] = [:]
             for filter in CaptureFilter.allCases {
                 counts[filter] = filter == .all ? all.count : all.reduce(0) { $0 + (filter.matches($1) ? 1 : 0) }
@@ -461,6 +479,7 @@ extension SessionDetailViewController: UITableViewDataSource, UITableViewDelegat
                 self?.searchText = ""
                 self?.searchController.searchBar.text = ""
                 self?.selectedFilter = .all
+                self?.store.domainFilter.selectAll()
                 self?.tableView.reloadData()
             }
             return cell
